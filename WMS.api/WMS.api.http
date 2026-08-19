@@ -1,0 +1,6 @@
+@WMS.api_HostAddress = http://localhost:5248
+
+GET {{WMS.api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
