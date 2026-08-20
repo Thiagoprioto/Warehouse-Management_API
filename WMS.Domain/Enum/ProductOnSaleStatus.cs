@@ -4,7 +4,7 @@ using System.Text;
 
 namespace WMS.Domain.Enum
 {
-    public enum ProductOnSaleEnum
+    public enum ProductOnSaleStatus
     {
         /// <summary>
         /// Represents a product that is discontinued.

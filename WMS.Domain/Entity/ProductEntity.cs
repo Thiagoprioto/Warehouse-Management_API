@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using WMS.Domain.Enum;
 using WMS.Domain.Exceptions;
-using WMS.Domain.Interface;
+using WMS.Domain.Repository;
 
 namespace WMS.Domain.Entity
 {
@@ -14,17 +14,23 @@ namespace WMS.Domain.Entity
         public string Name { get; private set; } = string.Empty;
         public decimal UnitPrice { get; private set; }
         public int MinimumStock { get; private set; }
-        public ProductOnSaleEnum ProductOnSaleEnum { get; private set; }
+        public ProductOnSaleStatus SaleStatus { get; private set; }
 
         protected ProductEntity() { }
 
         public ProductEntity(string sku, string name, int minimumStock, decimal unitPrice)
         {
+            Id = Guid.NewGuid();
+
+            var validationMessage = ValidateDomain(name, unitPrice, minimumStock, ProductOnSaleStatus.OnSale);
+            if (!string.IsNullOrEmpty(validationMessage))
+                throw new DomainException(validationMessage);
+
             Sku = ValidateSku(sku);
             Name = name;
             MinimumStock = minimumStock;
             UnitPrice = unitPrice;
-            ProductOnSaleEnum = ProductOnSaleEnum.OnSale;
+            SaleStatus = ProductOnSaleStatus.OnSale;
         }
 
         private static string ValidateSku(string sku)
@@ -37,25 +43,24 @@ namespace WMS.Domain.Entity
             if (skuFormatado.Length is < 3 or > 50)
                 throw new DomainException("The SKU must have between 3 and 50 characters.");
 
-            // Opcional: regex para permitir apenas letras, números e hífens
             if (!System.Text.RegularExpressions.Regex.IsMatch(skuFormatado, @"^[A-Z0-9\-]+$"))
                 throw new DomainException("The SKU must contain only letters, numbers, and hyphens.");
 
             return skuFormatado;
         }
 
-        public void UpdateProduct(string name, decimal unitPrice, int minimumStock, ProductOnSaleEnum productOnSaleEnum)
+        public void UpdateProduct(string name, decimal unitPrice, int minimumStock, ProductOnSaleStatus saleStatus)
         {
-            var validationMessage = ValidadeDomain(name, unitPrice, minimumStock, productOnSaleEnum);
+            var validationMessage = ValidateDomain(name, unitPrice, minimumStock, saleStatus);
             if (!string.IsNullOrEmpty(validationMessage))
                 throw new DomainException(validationMessage);
             Name = name;
             UnitPrice = unitPrice;
             MinimumStock = minimumStock;
-            ProductOnSaleEnum = productOnSaleEnum;
+            SaleStatus = saleStatus;
         }
 
-        public string ValidadeDomain(string name, decimal unitPrice, int minimumStock, ProductOnSaleEnum productOnSaleEnum)
+        private string ValidateDomain(string name, decimal unitPrice, int minimumStock, ProductOnSaleStatus saleStatus)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return "Product name cannot be empty.";
@@ -66,7 +71,7 @@ namespace WMS.Domain.Entity
             if (minimumStock < 0)
                 return "Minimum stock cannot be negative.";
 
-            if (productOnSaleEnum == ProductOnSaleEnum.Discontinued && minimumStock > 0)
+            if (saleStatus == ProductOnSaleStatus.Discontinued && minimumStock > 0)
                 return "Discontinued products cannot have a minimum stock greater than zero.";
             return string.Empty;
         }
